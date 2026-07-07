@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>다함께 도형 탐험대</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #ff6b6b;
+    --secondary: #4ecdc4;
+    --accent: #feca57;
+    --circle-color: #f9ca24;     /* 원: 노랑 */
+    --circle-bg: #fff8dc;
+    --triangle-color: #4a90e2;   /* 삼각형: 파랑 */
+    --triangle-bg: #e3f2fd;
+    --square-color: #eb4d4b;     /* 사각형: 빨강 */
+    --square-bg: #ffebee;
+    --text: #2d3436;
+  }
+  * { box-sizing:border-box; user-select:none; -webkit-user-select:none; font-family:'Jua',sans-serif; }
+  body {
+    margin:0; padding:0;
+    background: linear-gradient(135deg,#a8edea 0%,#fed6e3 100%);
+    height:100vh; overflow:hidden;
+    display:flex; justify-content:center; align-items:center;
+    color:var(--text);
+  }
+  #app-wrapper {
+    width:1280px; height:820px;
+    position:relative; transform-origin:center center;
+    background:rgba(255,255,255,0.45); backdrop-filter:blur(10px);
+    border-radius:30px; box-shadow:0 20px 50px rgba(0,0,0,0.1);
+    border:2px solid rgba(255,255,255,0.6);
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+
+  /* ===== 개념 확인 퀴즈 도형 ===== */
+  .quiz-shape {
+    width:130px; height:130px; margin:0 auto 12px auto;
+    filter:drop-shadow(0 5px 12px rgba(0,0,0,0.15));
+  }
+  .quiz-shape.circle {
+    background:var(--circle-color);
+    border-radius:50%;
+  }
+  .quiz-shape.square {
+    background:var(--square-color);
+  }
+  .quiz-shape.triangle {
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,5 5,95 95,95' fill='%234a90e2'/></svg>");
+    background-size:contain; background-repeat:no-repeat; background-position:center;
+    background-color:transparent;
+  }
+
+  /* ===== 학습목표 박스 ===== */
+  .goal-box {
+    width:100%; max-width:760px; background:#fff9c4;
+    border:4px solid #fcc419; border-radius:25px;
+    padding:22px 30px; margin:10px 0 20px 0;
+  }
+  .goal-title {
+    font-size:30px; font-weight:bold; color:#7a5c00;
+    text-align:center; margin-bottom:12px;
+  }
+  .goal-text {
+    font-size:27px; font-weight:bold; color:#7a5c00;
+    line-height:1.7; margin:0; text-align:center;
+  }
+  .goal-hl {
+    background:white; padding:2px 12px; border-radius:8px;
+    color:#333;
+  }
+
+  /* ===== 사전/사후 녹음 안내 박스 ===== */
+  .record-notice {
+    width:100%; max-width:1000px; border-radius:18px;
+    padding:16px 24px; margin-bottom:12px; text-align:center;
+  }
+  .record-notice.pre  { background:#e7f0ff; border:3px solid #74a9ff; }
+  .record-notice.post { background:#e6fbf0; border:3px solid #4ecdc4; }
+  .record-notice .rn-title { font-size:25px; font-weight:bold; margin-bottom:5px; }
+  .record-notice.pre  .rn-title { color:#1864ab; }
+  .record-notice.post .rn-title { color:#0a8a6e; }
+  .record-notice .rn-text { font-size:21px; color:#555; line-height:1.45; }
+
+  /* ===== 핵심: 도형 단어 색상 컴포넌트 (글자 색만) ===== */
+  .shape-word {
+    font-weight:bold; white-space:nowrap;
+  }
+  .shape-word.circle   { color:#e6a800; }
+  .shape-word.triangle { color:#1864ab; }
+  .shape-word.square   { color:#c0392b; }
+
+  /* ===== Header (Stamp Path) ===== */
+  header {
+    height:90px; background:rgba(255,255,255,0.6);
+    border-bottom:2px solid rgba(255,255,255,0.8);
+    display:flex; justify-content:space-between; align-items:center;
+    padding:0 25px; flex-shrink:0;
+  }
+  .stamp-path { display:flex; gap:6px; align-items:center; flex:1; }
+  .stamp-container {
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    position:relative; flex:1;
+  }
+  .stamp-container::after {
+    content:''; position:absolute; top:24px; right:-50%;
+    width:100%; height:3px; background:#ddd; z-index:0;
+  }
+  .stamp-container:last-child::after { display:none; }
+  .stamp-container.done::after { background:var(--secondary); }
+  .stamp {
+    width:48px; height:48px; border-radius:50%; background:#ddd;
+    color:white; display:flex; justify-content:center; align-items:center;
+    font-size:22px; font-weight:bold; opacity:0.6;
+    transition:all 0.5s cubic-bezier(0.175,0.885,0.32,1.275);
+    z-index:1; position:relative;
+  }
+  .stamp.active {
+    background:var(--accent); opacity:1; transform:scale(1.25);
+    box-shadow:0 5px 15px rgba(254,202,87,0.5); color:#333;
+    animation:stampPop 0.6s ease;
+  }
+  .stamp.current {
+    background:var(--primary); opacity:1; color:white;
+    animation:currentPulse 1.5s infinite;
+  }
+  @keyframes stampPop {
+    0% { transform:scale(0.5) rotate(-20deg); }
+    60% { transform:scale(1.4) rotate(10deg); }
+    100% { transform:scale(1.25) rotate(0); }
+  }
+  @keyframes currentPulse {
+    0%,100% { box-shadow:0 0 0 5px rgba(255,107,107,0.3); }
+    50% { box-shadow:0 0 0 10px rgba(255,107,107,0.1); }
+  }
+  .stamp-label { font-size:12px; color:#555; font-weight:bold; white-space:nowrap; }
+  .header-buttons { display:flex; gap:10px; align-items:center; margin-left:15px; }
+  .speaker-btn {
+    background:#fff; border:none; width:55px; height:55px; border-radius:50%;
+    font-size:26px; cursor:pointer; box-shadow:0 5px 15px rgba(0,0,0,0.1);
+  }
+  .speaker-btn.on { background:var(--primary); color:white; }
+
+  /* ===== 1줄 요약 Reminder Bar ===== */
+  #concept-reminder {
+    display:none; padding:10px 25px; background:white;
+    border-bottom:2px solid #eee; flex-shrink:0;
+  }
+  #concept-reminder.show {
+    display:flex; gap:25px; justify-content:center;
+    flex-wrap:wrap; align-items:center;
+  }
+  .reminder-chip {
+    font-size:18px; font-weight:bold;
+  }
+  .reminder-chip.circle   { color:#e6a800; }
+  .reminder-chip.triangle { color:#1864ab; }
+  .reminder-chip.square   { color:#c0392b; }
+
+  /* ===== Screens ===== */
+  .screen {
+    flex:1; display:none; flex-direction:column; align-items:center;
+    justify-content:flex-start; padding:20px 35px;
+    animation:fadeIn 0.5s ease; overflow-y:auto;
+  }
+  .screen.active { display:flex; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(20px);} to{opacity:1;transform:translateY(0);} }
+  @keyframes pop { 0%{transform:scale(0);} 60%{transform:scale(1.2);} 100%{transform:scale(1);} }
+
+  h1 { font-size:54px; color:var(--primary); text-shadow:2px 2px 4px rgba(255,255,255,0.8); margin:10px 0; text-align:center; }
+  .subtitle { font-size:24px; color:#666; margin-bottom:20px; }
+  .small-help { font-size:21px; color:#555; word-break:keep-all; text-align:center; }
+
+  /* ===== Buttons ===== */
+  .btn {
+    padding:14px 36px; font-size:26px; border:none; border-radius:50px;
+    background:var(--secondary); color:white; cursor:pointer;
+    box-shadow:0 8px 18px rgba(78,205,196,0.3);
+    transition:all 0.2s; display:inline-flex; align-items:center; gap:10px;
+    font-family:'Jua',sans-serif;
+  }
+  .btn:hover { transform:translateY(-3px); }
+  .btn:active { transform:translateY(2px); }
+  .btn-red    { background:var(--primary); box-shadow:0 8px 18px rgba(255,107,107,0.3); }
+  .btn-yellow { background:var(--accent); color:#333; box-shadow:0 8px 18px rgba(254,202,87,0.3); }
+
+  /* ===== Title Block (처음/나중/관찰하기 화면 위에 떠있는 큰 제목) ===== */
+  .title-block {
+    width:100%; max-width:1000px; margin:0 0 15px 0;
+    background:white; border-radius:18px; padding:18px 25px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.08);
+    text-align:center; font-size:30px; font-weight:bold; color:#333;
+    line-height:1.5; word-break:keep-all;
+  }
+
+  /* ===== Recording Box ===== */
+  .record-box {
+    width:100%; max-width:1000px; background:rgba(255,255,255,0.85);
+    border-radius:20px; padding:20px 25px; display:flex;
+    flex-direction:column; align-items:center; gap:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.05);
+  }
+  textarea.stt-text {
+    width:100%; height:170px; background:white; border-radius:15px;
+    padding:20px; font-size:30px; color:#333; text-align:left;
+    border:3px dashed #ccc; resize:none; outline:none;
+    transition:all 0.3s; user-select:text; -webkit-user-select:text;
+    font-family:'Jua',sans-serif; line-height:1.5; font-weight:bold;
+  }
+  textarea.stt-text:focus { border-color:var(--secondary); }
+  textarea.stt-text.recording { border-color:var(--primary); border-style:solid; box-shadow:0 0 15px rgba(255,107,107,0.3); }
+
+  .recording-controls { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .mic-btn {
+    padding:14px 28px; border-radius:50px; border:none;
+    background:var(--primary); color:white; font-size:22px; font-weight:bold;
+    cursor:pointer; box-shadow:0 8px 18px rgba(255,107,107,0.4);
+    transition:all 0.3s; display:inline-flex; align-items:center; gap:8px;
+    font-family:'Jua',sans-serif;
+  }
+  .mic-btn.recording { animation:pulse 1.5s infinite; background:#c23616; }
+  @keyframes pulse {
+    0%   { transform:scale(1); box-shadow:0 0 0 0 rgba(255,107,107,0.7); }
+    70%  { transform:scale(1.08); box-shadow:0 0 0 18px rgba(255,107,107,0); }
+    100% { transform:scale(1); box-shadow:0 0 0 0 rgba(255,107,107,0); }
+  }
+  .play-btn { background:#4a90e2; color:white; padding:14px 24px; font-size:20px; border:none; border-radius:50px; cursor:pointer; font-family:'Jua',sans-serif; }
+  .play-btn:disabled { background:#bbb; cursor:not-allowed; }
+  .hint-btn {
+    padding:14px 24px; border-radius:50px; border:none;
+    background:#feca57; color:#333; font-size:20px; font-weight:bold;
+    cursor:pointer; box-shadow:0 6px 14px rgba(254,202,87,0.4);
+    transition:all 0.2s; font-family:'Jua',sans-serif;
+  }
+  .hint-btn:hover { background:#ffb800; }
+  .hint-btn.active { background:#ff9f43; color:white; }
+  .hint-box {
+    width:100%; background:#fffacd; border:3px dashed #f9ca24;
+    border-radius:15px; padding:14px 20px; margin-top:10px;
+    animation:fadeIn 0.4s ease;
+  }
+  .hint-box p { margin:6px 0; font-size:23px; color:#444; line-height:1.5; }
+  .hint-box p:first-child { color:#e67e22; font-size:25px; font-weight:bold; }
+
+  /* 변·꼭짓점 강조 배너 */
+  .must-words-hint {
+    width:100%; background:linear-gradient(135deg,#ffe066,#ffd43b);
+    border:3px solid #fcc419; border-radius:15px;
+    padding:14px 20px; margin-bottom:12px;
+    font-size:22px; font-weight:bold; color:#5c4400;
+    text-align:center; display:flex; gap:10px;
+    justify-content:center; align-items:center; flex-wrap:wrap;
+    box-shadow:0 5px 15px rgba(252,196,25,0.3);
+  }
+  .must-word {
+    background:white; color:var(--primary); padding:6px 18px;
+    border-radius:30px; font-size:24px; font-weight:bold;
+    box-shadow:0 3px 8px rgba(0,0,0,0.1); animation:wordPulse 2s infinite;
+  }
+  @keyframes wordPulse {
+    0%,100% { transform:scale(1); }
+    50% { transform:scale(1.05); }
+  }
+
+  /* ===== Examples ===== */
+  .example-card {
+    width:100%; max-width:1000px; background:#fffacd; border-radius:18px;
+    padding:15px 22px; margin-top:10px; border:2px dashed #f9ca24;
+  }
+  .example-card h3 { margin:0 0 10px 0; color:#e67e22; font-size:22px; }
+  .example-list { display:flex; flex-direction:column; gap:6px; }
+  .example-item {
+    background:white; padding:11px 16px; border-radius:10px; font-size:21px;
+    color:#333; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:8px;
+  }
+  .example-item:hover { transform:translateX(5px); }
+
+  /* ===== Start screen ===== */
+  #student-select {
+    font-size:26px; padding:14px 24px; border-radius:15px; border:3px solid #4ecdc4;
+    margin-bottom:20px; min-width:280px; background:white; cursor:pointer; font-family:'Jua',sans-serif;
+  }
+  .qty-select-row { display:flex; gap:10px; margin-bottom:20px; align-items:center; }
+  .qty-btn {
+    padding:12px 24px; border-radius:30px; border:3px solid #ccc; background:white;
+    font-size:22px; cursor:pointer; font-family:'Jua',sans-serif; transition:all 0.2s;
+  }
+  .qty-btn.active { border-color:var(--primary); background:var(--primary); color:white; }
+
+  /* ===== 개념 학습 팝업 ===== */
+  #concept-popup-bg {
+    position:absolute; top:0; left:0; width:100%; height:100%;
+    background:rgba(0,0,0,0.5); z-index:200; display:none;
+    justify-content:center; align-items:center;
+    animation:fadeIn 0.3s ease;
+  }
+  #concept-popup-bg.show { display:flex; }
+  .concept-popup {
+    width:700px; max-width:90%; padding:40px 50px; border-radius:30px;
+    text-align:center; box-shadow:0 25px 60px rgba(0,0,0,0.4);
+    background:white; color:#333;
+    animation:pop 0.5s ease;
+    border:6px solid #eee;
+  }
+  .concept-popup.circle   { border-color:var(--circle-color); }
+  .concept-popup.triangle { border-color:var(--triangle-color); }
+  .concept-popup.square   { border-color:var(--square-color); }
+
+  .popup-shape {
+    width:140px; height:140px; margin:0 auto 18px auto;
+    filter:drop-shadow(0 5px 15px rgba(0,0,0,0.15));
+  }
+  .popup-shape.circle   { background:var(--circle-color); border-radius:50%; }
+  .popup-shape.square   { background:var(--square-color); }
+  .popup-shape.triangle {
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,5 5,95 95,95' fill='%234a90e2'/></svg>");
+    background-size:contain; background-repeat:no-repeat; background-position:center;
+  }
+  .concept-popup h3 {
+    font-size:48px; margin:0 0 18px 0;
+  }
+  .concept-popup.circle h3   { color:#e6a800; }
+  .concept-popup.triangle h3 { color:#1864ab; }
+  .concept-popup.square h3   { color:#c0392b; }
+  .concept-popup p {
+    font-size:24px; line-height:1.6; margin:8px 0;
+    word-break:keep-all; color:#333;
+  }
+  .concept-popup p b {
+    color:#e74c3c; font-weight:bold;
+  }
+  .popup-counter {
+    display:inline-block; background:#f5f5f5; color:#666;
+    padding:5px 18px; border-radius:30px; font-size:18px;
+    font-weight:bold; margin-bottom:15px;
+  }
+  .popup-nav {
+    display:flex; gap:12px; justify-content:center;
+    align-items:center; margin-top:20px;
+  }
+  .popup-nav .btn { font-size:22px; padding:12px 28px; }
+
+  /* ===== Practice ===== */
+  .practice-area {
+    width:100%; max-width:900px; background:white; border-radius:20px;
+    padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.08);
+  }
+  .practice-row {
+    display:flex; gap:18px; align-items:center; margin-bottom:15px;
+    padding:14px; background:#f8f9fa; border-radius:15px;
+  }
+  .practice-row.correct { background:#d4edda; }
+  .practice-row.wrong { background:#f8d7da; animation:shake 0.4s; }
+  @keyframes shake {
+    0%,100% { transform:translateX(0); }
+    25% { transform:translateX(-8px); }
+    75% { transform:translateX(8px); }
+  }
+  .practice-img { font-size:50px; flex-shrink:0; }
+  .practice-text { flex:1; font-size:22px; color:#333; }
+  .practice-zones { display:flex; gap:8px; }
+  .drop-zone {
+    padding:10px 16px; border-radius:30px; border:3px dashed #aaa;
+    font-size:18px; cursor:pointer; background:white; min-width:80px;
+    text-align:center; transition:all 0.2s; font-family:'Jua',sans-serif;
+    font-weight:bold;
+  }
+  .drop-zone:hover { transform:scale(1.05); }
+  .drop-zone.selected { border-style:solid; }
+  .drop-zone.zone-circle.selected   { background:var(--circle-color);   color:#5c4400; border-color:var(--circle-color); }
+  .drop-zone.zone-triangle.selected { background:var(--triangle-color); color:white; border-color:var(--triangle-color); }
+  .drop-zone.zone-square.selected   { background:var(--square-color);   color:white; border-color:var(--square-color); }
+
+  /* ===== Quiz ===== */
+  #quiz-box { max-width:1000px; padding:30px; flex:1; display:flex; flex-direction:column; justify-content:center; }
+  #quiz-img { font-size:130px; margin-bottom:8px; animation:bounce 2s infinite; }
+  @keyframes bounce { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-15px);} }
+  #quiz-q { font-size:38px; margin-bottom:25px; font-weight:bold; text-align:center; }
+  #quiz-options { display:flex; gap:20px; justify-content:center; flex-wrap:wrap; }
+  #quiz-options .btn { font-size:32px; padding:16px 50px; border-radius:50px; }
+  #quiz-progress { font-size:24px; padding:10px 22px; border-radius:20px; background:var(--accent); color:#333; }
+  #quiz-fb-icon { font-size:100px; }
+  #quiz-fb-title { font-size:46px; }
+  #quiz-fb-msg { font-size:32px; font-weight:bold; }
+  #btn-quiz-next { font-size:28px; padding:14px 36px; }
+
+  /* ===== Reflect ===== */
+  .reflect-card {
+    width:100%; max-width:900px; background:white; border-radius:20px;
+    padding:22px 28px; box-shadow:0 10px 30px rgba(0,0,0,0.08); margin-bottom:12px;
+  }
+  .reflect-q { font-size:22px; color:#333; margin-bottom:10px; font-weight:bold; }
+  .emoji-row { display:flex; gap:10px; flex-wrap:wrap; }
+  .emoji-choice {
+    padding:12px 20px; font-size:20px; border-radius:18px; border:3px solid #ddd;
+    background:white; cursor:pointer; transition:all 0.2s; font-family:'Jua',sans-serif;
+  }
+  .emoji-choice:hover { transform:scale(1.05); }
+  .emoji-choice.selected { border-color:var(--primary); background:#ffebee; }
+
+  /* ===== Self Eval ===== */
+  .compare-box { display:flex; gap:18px; width:100%; max-width:1100px; margin-bottom:18px; align-items:stretch; }
+  .compare-card {
+    flex:1; background:white; padding:18px; border-radius:20px;
+    box-shadow:0 10px 20px rgba(0,0,0,0.05); text-align:center; border:3px solid #eee;
+  }
+  .compare-card.before { border-color:#a8dadc; }
+  .compare-card.after  { border-color:var(--primary); }
+  .compare-card h3 { margin:0 0 10px 0; font-size:24px; }
+  .compare-card.before h3 { color:#457b9d; }
+  .compare-card.after h3 { color:var(--primary); }
+  .stt-preview { color:#444; font-size:19px; margin:8px 0; min-height:40px; padding:12px; background:#f8f9fa; border-radius:10px; line-height:1.4; text-align:left; }
+  audio { width:100%; margin-top:8px; outline:none; }
+  .compare-arrow { display:flex; align-items:center; justify-content:center; font-size:48px; color:var(--accent); }
+
+  .reflect-prompt {
+    width:100%; max-width:1000px; background:#fffde7; border:3px dashed #f9ca24;
+    padding:15px 22px; border-radius:18px; margin-bottom:15px;
+  }
+  .reflect-prompt h3 { margin:0 0 8px 0; color:#e67e22; font-size:22px; }
+  .reflect-prompt p { font-size:19px; color:#555; margin:5px 0; line-height:1.5; }
+
+  .stars { display:flex; gap:12px; font-size:60px; color:#ddd; cursor:pointer; margin:12px 0; }
+  .star:hover, .star.active { color:var(--accent); text-shadow:0 0 10px rgba(254,202,87,0.5); }
+
+  .sticker-board {
+    display:flex; gap:10px; flex-wrap:wrap; justify-content:center;
+    background:#fff8e1; padding:12px; border-radius:15px; margin:8px 0;
+    width:100%; max-width:900px;
+  }
+  .sticker-choice {
+    font-size:36px; cursor:pointer; padding:6px 10px; border-radius:12px;
+    transition:all 0.2s; background:white; box-shadow:0 3px 8px rgba(0,0,0,0.05);
+  }
+  .sticker-choice:hover { transform:scale(1.15); }
+  .sticker-choice.picked { background:var(--accent); transform:scale(1.1); }
+
+  /* ===== 수료증 / 배움기록표 ===== */
+  .certificate {
+    width:100%; max-width:780px; background:white;
+    border:8px double #feca57; border-radius:28px;
+    padding:30px 42px; box-shadow:0 15px 40px rgba(0,0,0,0.12);
+    text-align:center; position:relative;
+  }
+  .cert-ribbon {
+    font-size:36px; font-weight:bold; color:var(--primary);
+    text-shadow:1px 1px 0 #fff; margin-bottom:4px;
+  }
+  .cert-sub { font-size:18px; color:#999; margin-bottom:10px; }
+  .cert-name {
+    font-size:42px; font-weight:bold; color:#333; margin:6px 0 2px 0;
+  }
+  .cert-date { font-size:18px; color:#aaa; margin-bottom:18px; }
+  .cert-stats {
+    display:flex; gap:14px; justify-content:center; margin-bottom:18px;
+  }
+  .cert-stat {
+    flex:1; background:#fff8e1; border:3px solid #ffe082;
+    border-radius:18px; padding:14px 8px;
+  }
+  .cert-stat-label { font-size:18px; color:#7a5c00; margin-bottom:6px; }
+  .cert-stat-value { font-size:30px; font-weight:bold; color:#333; }
+  .cert-learned {
+    background:#f0fdf4; border:3px dashed #4ecdc4;
+    border-radius:18px; padding:16px 24px; margin-bottom:16px; text-align:left;
+  }
+  .cert-learned-title {
+    font-size:22px; font-weight:bold; color:#0a8a6e;
+    text-align:center; margin-bottom:10px;
+  }
+  .cert-learned-list { margin:0; padding-left:26px; }
+  .cert-learned-list li { font-size:21px; color:#333; line-height:1.8; }
+  .cert-record {
+    background:#f8f9fa; border-radius:18px; padding:16px 24px; margin-bottom:16px;
+  }
+  .cert-record-row { display:flex; align-items:center; gap:14px; margin:10px 0; }
+  .cert-record-label {
+    font-size:19px; font-weight:bold; color:#555; min-width:120px; text-align:left;
+  }
+  .cert-record-row audio { flex:1; margin-top:0; }
+  .cert-no-audio { flex:1; font-size:17px; color:#aaa; text-align:left; }
+  .cert-footer { font-size:24px; font-weight:bold; color:var(--primary); margin-top:6px; }
+
+  /* ===== Loading ===== */
+  #loading {
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    background:rgba(255,255,255,0.85); backdrop-filter:blur(5px);
+    display:none; flex-direction:column; justify-content:center; align-items:center; z-index:300;
+  }
+  .spinner { width:80px; height:80px; border:10px solid #f3f3f3; border-top:10px solid var(--primary); border-radius:50%; animation:spin 1s linear infinite; }
+  @keyframes spin { 0%{transform:rotate(0);} 100%{transform:rotate(360deg);} }
+
+  /* ===== Confetti ===== */
+  #reward-overlay {
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    pointer-events:none; z-index:400; display:none;
+  }
+  .confetti {
+    position:absolute; font-size:32px; animation:fall 2.5s ease-out forwards;
+  }
+  @keyframes fall {
+    0% { transform:translateY(-50px) rotate(0); opacity:1; }
+    100% { transform:translateY(100vh) rotate(720deg); opacity:0; }
+  }
+
+  /* ===== Stamp Award ===== */
+  .stamp-award {
+    position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(0);
+    z-index:500; pointer-events:none; opacity:0;
+    transition:all 0.5s cubic-bezier(0.175,0.885,0.32,1.275);
+  }
+  .stamp-award.show {
+    transform:translate(-50%,-50%) scale(1) rotate(-12deg); opacity:1;
+  }
+  .stamp-award-inner {
+    background:radial-gradient(circle,#ff6b6b,#c0392b);
+    color:white; padding:30px 50px; border-radius:50%;
+    border:6px dashed white; box-shadow:0 20px 50px rgba(0,0,0,0.4);
+    font-size:32px; font-weight:bold; text-align:center;
+  }
+  .stamp-award-inner .icon { font-size:60px; display:block; margin-bottom:5px; }
+
+  /* ===== Center popup (다시 풀기 안내) ===== */
+  .center-popup {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    background:white; border-radius:25px; padding:30px 40px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.25);
+    max-width:500px; text-align:center; z-index:250;
+    animation:pop 0.4s ease; border:4px solid var(--accent);
+  }
+  .center-popup h2 { font-size:32px; color:var(--primary); margin-top:0; }
+  .center-popup p { font-size:22px; color:#555; line-height:1.5; }
+  .popup-bg { position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:240; display:none; }
+  .popup-bg.show { display:block; }
+</style>
+</head>
+<body>
+
+<div id="app-wrapper">
+
+  <header>
+    <div class="stamp-path">
+      <div class="stamp-container" data-step="1"><div class="stamp" id="stamp1">1</div><div class="stamp-label">처음 생각</div></div>
+      <div class="stamp-container" data-step="2"><div class="stamp" id="stamp2">2</div><div class="stamp-label">개념 학습</div></div>
+      <div class="stamp-container" data-step="3"><div class="stamp" id="stamp3">3</div><div class="stamp-label">개념 확인</div></div>
+      <div class="stamp-container" data-step="4"><div class="stamp" id="stamp4">4</div><div class="stamp-label">관찰하기</div></div>
+      <div class="stamp-container" data-step="5"><div class="stamp" id="stamp5">5</div><div class="stamp-label">문제 풀이</div></div>
+      <div class="stamp-container" data-step="6"><div class="stamp" id="stamp6">6</div><div class="stamp-label">나중 생각</div></div>
+      <div class="stamp-container" data-step="7"><div class="stamp" id="stamp7">7</div><div class="stamp-label">자기 평가</div></div>
+    </div>
+    <div class="header-buttons">
+      <button class="speaker-btn" id="speaker-toggle">🔈</button>
+    </div>
+  </header>
+
+  <!-- 1줄 요약 (개념 학습 후 항상 표시) -->
+  <div id="concept-reminder">
+    <div class="reminder-chip circle">⚪ 원: 변·꼭짓점 없음</div>
+    <div class="reminder-chip triangle">🔺 삼각형: 변 3, 꼭짓점 3</div>
+    <div class="reminder-chip square">🟥 사각형: 변 4, 꼭짓점 4</div>
+  </div>
+
+  <!-- Stage 0: Start -->
+  <div id="screen-start" class="screen active" style="justify-content:center; align-items:center;">
+    <h1>🎨 다함께 도형 탐험대 🔍</h1>
+
+    <div class="goal-box">
+      <div class="goal-title">🎯 오늘의 목표</div>
+      <p class="goal-text">
+        이 활동이 끝나면 우리는<br>
+        👉 <span class="goal-hl">원</span> <span class="goal-hl">삼각형</span> <span class="goal-hl">사각형</span>을 구별할 수 있어요!<br>
+        👉 <span class="goal-hl">변</span>과 <span class="goal-hl">꼭짓점</span>을 셀 수 있어요!<br>
+        👉 주변 물건의 <span class="goal-hl">모양</span>을 말할 수 있어요!
+      </p>
+    </div>
+
+    <select id="student-select"><option value="">⏳ 학생 명단 불러오는 중...</option></select>
+
+    <div class="qty-select-row">
+      <span style="font-size:20px; color:#555;">문제 개수:</span>
+      <button class="qty-btn" data-qty="3">3개</button>
+      <button class="qty-btn active" data-qty="5">5개</button>
+      <button class="qty-btn" data-qty="10">10개</button>
+    </div>
+
+    <button class="btn btn-red" id="btn-start">🎤 시작하기</button>
+    <button id="__resumeBtn" onclick="resumeFromStart()" style="display:none;margin-top:10px;background:#fff;border:3px solid #86efac;border-radius:999px;padding:10px 24px;font-size:18px;color:#16a34a;font-weight:700;cursor:pointer">이어서 하기 ▶</button>
+    <p class="small-help" style="margin-top:12px;">처음 시작할 때 마이크 사용을 허용해주세요!</p>
+    <button id="__cfgBtn" onclick="openSettings()" style="display:none;margin-top:6px;background:rgba(255,255,255,0.7);border:2px solid #86efac;border-radius:999px;padding:7px 16px;font-size:14px;color:#16a34a;font-weight:700;cursor:pointer">⚙️ 선생님 설정</button>
+  </div>
+
+  <!-- Stage 1: 처음 생각 -->
+  <div id="screen-stage1" class="screen">
+    <div class="record-notice pre">
+      <div class="rn-title">📌 활동 전 녹음이에요!</div>
+      <div class="rn-text">지금 알고 있는 만큼만 말해도 괜찮아요. 활동이 끝나고 다시 녹음해서 비교해볼 거예요! 🌱</div>
+    </div>
+
+    <div class="title-block">
+      🌱 자신이 알고 있는
+      <span class="shape-word circle">원</span>
+      <span class="shape-word triangle">삼각형</span>
+      <span class="shape-word square">사각형</span>
+      에 대해 얘기해볼까요?
+    </div>
+
+    <div class="record-box">
+      <textarea class="stt-text" id="stt-stage1" placeholder="🎤 마이크 버튼을 누르거나 키보드로 직접 써도 돼요!"></textarea>
+      <div class="recording-controls">
+        <button class="mic-btn" id="mic-stage1">🔴 녹음 시작</button>
+        <button class="play-btn" id="play-stage1" disabled>▶️ 다시 듣기</button>
+        <button class="hint-btn" id="hint-stage1">💡 힌트 보기</button>
+      </div>
+      <div id="hint-stage1-box" class="hint-box" style="display:none;">
+        <p>💡 이렇게 말해보세요!</p>
+        <p>"동그란 모양은 <span class="shape-word circle" style="font-size:18px;">원</span>이에요."</p>
+        <p>"세모는 뾰족한 곳이 있어요."</p>
+        <p>"네모는 곧은 선 4개로 되어 있어요."</p>
+      </div>
+    </div>
+    <p class="small-help" style="margin-top:12px;">💭 모양이 어떻게 생겼는지, 어디에서 봤는지 자유롭게 말해도 돼요!</p>
+    <div style="margin-top:15px;">
+      <button class="btn" id="next-stage1" style="display:none;">다음으로 ➡️</button>
+    </div>
+  </div>
+
+  <!-- Stage 2: 개념 학습 (팝업 진입 화면) -->
+  <div id="screen-concept" class="screen" style="justify-content:center; align-items:center;">
+    <h1 style="font-size:42px;">📚 도형 친구를 만나볼까요?</h1>
+    <p class="subtitle">3명의 도형 친구가 차례로 인사할 거예요!</p>
+    <button class="btn btn-red" id="open-concept-popup">친구들 만나기 🚀</button>
+  </div>
+
+  <!-- Stage 2.5: 개념 확인 퀴즈 -->
+  <div id="screen-practice" class="screen">
+    <div class="title-block" id="concept-quiz-title">
+      📝 도형의 특징을 잘 익혔는지 확인해 볼까요?
+    </div>
+    <div id="concept-quiz-progress" style="font-size:22px; padding:8px 20px; border-radius:20px; background:var(--accent); color:#333; margin-bottom:15px;">
+      문제 1 / 5
+    </div>
+
+    <div id="concept-quiz-box" style="width:100%; max-width:900px; background:white; border-radius:20px; padding:25px 30px; box-shadow:0 10px 30px rgba(0,0,0,0.08); text-align:center;">
+      <div id="concept-quiz-content">
+        <div id="concept-quiz-shape" class="quiz-shape"></div>
+        <h2 id="concept-quiz-q" style="font-size:38px; margin:0 0 25px 0; color:#333; line-height:1.3;"></h2>
+        <div id="concept-quiz-options" style="display:flex; gap:15px; justify-content:center; flex-wrap:wrap;"></div>
+      </div>
+
+      <div id="concept-quiz-feedback" style="display:none; flex-direction:column; align-items:center; gap:15px;">
+        <div id="cq-fb-icon" style="font-size:90px;">🎉</div>
+        <h2 id="cq-fb-title" style="font-size:40px; color:var(--secondary); margin:0;">정답이에요!</h2>
+        <p id="cq-fb-msg" style="font-size:24px; background:#f8f9fa; padding:15px 20px; border-radius:12px; line-height:1.4; margin:0;"></p>
+        <button class="btn" id="cq-next-btn">다음 문제 ➡️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage 3: 관찰하기 -->
+  <div id="screen-stage2" class="screen">
+    <div class="title-block">
+      👀 교실에 있는 물건들을 관찰하고<br>
+      <span class="shape-word circle">동그라미</span>
+      <span class="shape-word triangle">세모</span>
+      <span class="shape-word square">네모</span>
+      모양의 물건을 말해보세요!
+    </div>
+
+    <div class="record-box">
+      <textarea class="stt-text" id="stt-stage2" placeholder="예: 칠판은 네모예요.&#10;시계는 동그라미 모양이에요..."></textarea>
+      <div class="recording-controls">
+        <button class="mic-btn" id="mic-stage2">🔴 녹음 시작</button>
+        <button class="play-btn" id="play-stage2" disabled>▶️ 다시 듣기</button>
+        <button class="hint-btn" id="hint-stage2">💡 힌트 보기</button>
+      </div>
+      <div id="hint-stage2-box" class="hint-box" style="display:none;">
+        <p>💡 이렇게 찾아보세요!</p>
+        <p><span class="shape-word circle" style="font-size:18px;">동그라미</span> 시계, 동전, 축구공</p>
+        <p><span class="shape-word triangle" style="font-size:18px;">세모</span> 자, 삼각자, 지붕</p>
+        <p><span class="shape-word square" style="font-size:18px;">네모</span> 칠판, 책, 창문, 책상</p>
+      </div>
+    </div>
+    <p class="small-help" style="margin-top:12px;">📝 줄바꿈은 엔터(↵)로 할 수 있어요!</p>
+    <div style="margin-top:15px;">
+      <button class="btn" id="next-stage2" style="display:none;">다음으로 ➡️</button>
+    </div>
+  </div>
+
+  <!-- Stage 4: Quiz -->
+  <div id="screen-stage3" class="screen">
+    <div style="width:100%; max-width:800px; display:flex; justify-content:center; margin-bottom:15px;">
+      <div id="quiz-progress">문제 1 / 5</div>
+    </div>
+
+    <div class="record-box" style="min-height:380px; justify-content:center;" id="quiz-box">
+      <div id="quiz-content" style="width:100%; text-align:center;">
+        <div id="quiz-img">⏰</div>
+        <h2 id="quiz-q">이 시계는 어떤 모양인가요?</h2>
+        <div id="quiz-options"></div>
+      </div>
+
+      <div id="quiz-feedback" style="display:none; width:100%; text-align:center; flex-direction:column; align-items:center; gap:18px;">
+        <div id="quiz-fb-icon">🎉</div>
+        <h2 id="quiz-fb-title" style="color:var(--primary);">잘했어요!</h2>
+        <p id="quiz-fb-msg" style="background:#f8f9fa; padding:18px; border-radius:15px; width:100%; line-height:1.4;"></p>
+        <button class="btn" id="btn-quiz-next">다음 문제 ➡️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage 5: 중간 성찰 -->
+  <div id="screen-reflect" class="screen">
+    <div class="title-block">잠깐! 지금까지의 활동을 정리해볼까요?</div>
+
+    <div class="reflect-card">
+      <div class="reflect-q">😊 오늘 활동은 어땠나요?</div>
+      <div class="emoji-row" data-name="feeling">
+        <button class="emoji-choice" data-val="😄 즐거웠어요">😄 즐거웠어요</button>
+        <button class="emoji-choice" data-val="🙂 괜찮았어요">🙂 괜찮았어요</button>
+        <button class="emoji-choice" data-val="😐 보통이에요">😐 보통이에요</button>
+        <button class="emoji-choice" data-val="😕 어려웠어요">😕 어려웠어요</button>
+      </div>
+    </div>
+
+    <div class="reflect-card">
+      <div class="reflect-q">🎯 가장 많이 배운 것은?</div>
+      <div class="emoji-row" data-name="learned">
+        <button class="emoji-choice" data-val="원의 특징"><span class="shape-word circle" style="font-size:18px;">원</span>의 특징</button>
+        <button class="emoji-choice" data-val="삼각형의 특징"><span class="shape-word triangle" style="font-size:18px;">삼각형</span>의 특징</button>
+        <button class="emoji-choice" data-val="사각형의 특징"><span class="shape-word square" style="font-size:18px;">사각형</span>의 특징</button>
+        <button class="emoji-choice" data-val="모두 다">✨ 모두 다</button>
+      </div>
+    </div>
+
+    <button class="btn btn-red" id="next-reflect" style="margin-top:8px;">나중 생각 말하러 가기 ➡️</button>
+  </div>
+
+  <!-- Stage 6: 나중 생각 -->
+  <div id="screen-stage5" class="screen">
+    <div class="record-notice post">
+      <div class="rn-title">🌟 활동 후 녹음이에요!</div>
+      <div class="rn-text">처음 녹음과 비교해서, 새롭게 알게 된 점을 말해주세요. "이제 도형 박사가 될 수 있어요!"처럼요. 🌱</div>
+    </div>
+
+    <div class="title-block">
+      🌟 내가 알게 된
+      <span class="shape-word circle">원</span>
+      <span class="shape-word triangle">삼각형</span>
+      <span class="shape-word square">사각형</span>
+      에 대해 다시 얘기해볼까요?
+    </div>
+
+    <div class="record-box">
+      <div class="must-words-hint">
+        🎯 이 단어를 꼭 사용해보세요!
+        <span class="must-word">변</span>
+        <span class="must-word">꼭짓점</span>
+      </div>
+
+      <textarea class="stt-text" id="stt-stage5" placeholder="🎤 변과 꼭짓점이라는 단어를 사용해 설명해보세요!"></textarea>
+      <div class="recording-controls">
+        <button class="mic-btn" id="mic-stage5">🔴 녹음 시작</button>
+        <button class="play-btn" id="play-stage5" disabled>▶️ 다시 듣기</button>
+        <button class="hint-btn" id="hint-stage5">💡 힌트 보기</button>
+      </div>
+      <div id="hint-stage5-box" class="hint-box" style="display:none;">
+        <p>💡 이렇게 말해보세요!</p>
+        <p>"<span class="shape-word circle" style="font-size:18px;">원</span>은 <b>변</b>과 <b>꼭짓점</b>이 하나도 없어요."</p>
+        <p>"<span class="shape-word triangle" style="font-size:18px;">삼각형</span>은 <b>변</b>이 3개, <b>꼭짓점</b>이 3개 있어요."</p>
+        <p>"<span class="shape-word square" style="font-size:18px;">사각형</span>은 <b>변</b>이 4개, <b>꼭짓점</b>이 4개 있어요."</p>
+      </div>
+    </div>
+
+    <!-- 예시 문장: 기본 숨김, 버튼으로 토글 -->
+    <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+      <button class="btn btn-yellow" id="show-example" style="font-size:20px; padding:10px 22px;">📖 예시 문장 보기</button>
+      <button class="btn" id="next-stage5" style="display:none;">평가하러 가기 ➡️</button>
+    </div>
+
+    <div class="example-card" id="example-card" style="display:none;">
+      <h3>📖 예시 문장 (클릭하면 읽어줘요)</h3>
+      <div class="example-list" id="example-list"></div>
+    </div>
+  </div>
+
+  <!-- Stage 7: 비교 자기평가 -->
+  <div id="screen-stage6" class="screen">
+    <div class="title-block">처음과 나중을 비교해 볼까요?</div>
+
+    <div class="compare-box">
+      <div class="compare-card before">
+        <h3>🌱 처음 생각</h3>
+        <div class="stt-preview" id="eval-stt-1"></div>
+        <audio id="eval-audio-1" controls></audio>
+      </div>
+      <div class="compare-arrow">➡️</div>
+      <div class="compare-card after">
+        <h3>🌟 나중 생각</h3>
+        <div class="stt-preview" id="eval-stt-5"></div>
+        <audio id="eval-audio-5" controls></audio>
+      </div>
+    </div>
+
+    <div class="reflect-prompt">
+      <h3>💭 무엇을 더 알게 되었나요?</h3>
+      <p>처음에는 잘 몰랐는데 지금은 알게 된 내용이 있나요?</p>
+      <p>새롭게 배운 단어(<b>변, 꼭짓점</b>)나 도형의 특징을 떠올려 보세요!</p>
+    </div>
+
+    <p id="rate-prompt" style="font-size:22px; color:#444; margin:5px 0; font-weight:bold;">⭐ 더 알게 된 내용이 있다면 별점으로 칭찬해주세요!</p>
+    <div class="stars" id="star-row">
+      <span class="star" data-val="1">★</span>
+      <span class="star" data-val="2">★</span>
+      <span class="star" data-val="3">★</span>
+      <span class="star" data-val="4">★</span>
+      <span class="star" data-val="5">★</span>
+    </div>
+
+    <p style="font-size:20px; color:#666; margin:5px 0;">🏆 잘한 나에게 칭찬 스티커도 줘 보세요!</p>
+    <div class="sticker-board" id="sticker-board">
+      <div class="sticker-choice" data-s="🌟">🌟</div>
+      <div class="sticker-choice" data-s="💖">💖</div>
+      <div class="sticker-choice" data-s="🌈">🌈</div>
+      <div class="sticker-choice" data-s="🎁">🎁</div>
+      <div class="sticker-choice" data-s="🦄">🦄</div>
+      <div class="sticker-choice" data-s="🏆">🏆</div>
+    </div>
+
+    <div style="display:flex; gap:15px; margin-top:12px;">
+      <button class="btn btn-yellow" id="btn-re-record">다시 녹음할래요 🔄</button>
+      <button class="btn btn-red" id="btn-submit" style="display:none;">제출하기 🚀</button>
+    </div>
+  </div>
+
+  <!-- End: 배움기록표(수료증) -->
+  <div id="screen-end" class="screen">
+    <div class="certificate" id="certificate">
+      <div class="cert-ribbon">🏅 배움 기록표 🏅</div>
+      <div class="cert-sub">다함께 도형 탐험대</div>
+      <div class="cert-name" id="cert-name">○○○ 학생</div>
+      <div class="cert-date" id="cert-date"></div>
+
+      <div class="cert-stats">
+        <div class="cert-stat">
+          <div class="cert-stat-label">⭐ 자기 평가</div>
+          <div class="cert-stat-value" id="cert-stars">★★★★★</div>
+        </div>
+        <div class="cert-stat">
+          <div class="cert-stat-label">📝 정답률</div>
+          <div class="cert-stat-value" id="cert-accuracy">-</div>
+        </div>
+        <div class="cert-stat">
+          <div class="cert-stat-label">🎁 칭찬 스티커</div>
+          <div class="cert-stat-value" id="cert-sticker">🏅</div>
+        </div>
+      </div>
+
+      <div class="cert-learned">
+        <div class="cert-learned-title">📚 오늘 배운 도형 이야기</div>
+        <ul class="cert-learned-list" id="cert-learned-list"></ul>
+      </div>
+
+      <div class="cert-record">
+        <div class="cert-record-row">
+          <span class="cert-record-label">🌱 처음 생각</span>
+          <audio id="cert-audio-1" controls></audio>
+          <span class="cert-no-audio" id="cert-no-audio-1" style="display:none;">(녹음 없음 · 키보드로 입력)</span>
+        </div>
+        <div class="cert-record-row">
+          <span class="cert-record-label">🌟 나중 생각</span>
+          <audio id="cert-audio-5" controls></audio>
+          <span class="cert-no-audio" id="cert-no-audio-5" style="display:none;">(녹음 없음 · 키보드로 입력)</span>
+        </div>
+      </div>
+
+      <div class="cert-footer">오늘도 열심히 참여해 주어서 고마워요! 🌈</div>
+    </div>
+
+    <button class="btn" onclick="location.reload()" style="margin-top:20px;">처음으로 🏠</button>
+  </div>
+
+  <!-- 개념 학습 팝업 -->
+  <div id="concept-popup-bg">
+    <div class="concept-popup" id="concept-popup">
+      <div class="popup-counter" id="popup-counter">1 / 3</div>
+      <div class="popup-shape" id="popup-shape"></div>
+      <h3 id="popup-name">원</h3>
+      <p id="popup-body"></p>
+      <div class="popup-nav">
+        <button class="btn btn-yellow" id="popup-prev" style="visibility:hidden;">⬅️ 이전</button>
+        <button class="btn btn-red" id="popup-next">다음 친구 ➡️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading">
+    <div class="spinner"></div>
+    <h2 style="margin-top:20px;">선생님께 데이터를 보내는 중이에요...</h2>
+    <p>조금만 기다려주세요!</p>
+  </div>
+
+  <!-- Math review popup -->
+  <div class="popup-bg" id="popup-bg"></div>
+  <div class="center-popup" id="math-review-popup" style="display:none;">
+    <h2>🤔 한 번 더 생각해볼까요?</h2>
+    <p>도형의 특징을 다시 살펴보고<br><b>'나중 생각'</b>을 다시 말해보면 어때요?</p>
+    <div style="display:flex; gap:15px; justify-content:center; margin-top:20px;">
+      <button class="btn btn-yellow" id="popup-yes">좋아요, 다시 할래요!</button>
+      <button class="btn" id="popup-no" style="background:#aaa;">이대로 제출할래요</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Reward overlay -->
+<div id="reward-overlay"></div>
+
+<!-- Stamp Award -->
+<div class="stamp-award" id="stamp-award">
+  <div class="stamp-award-inner">
+    <span class="icon">✓</span>
+    <span id="stamp-award-text">참 잘했어요!</span>
+  </div>
+</div>
+
+<script>
+// ★★ Google Apps Script 배포 URL ★★
+/* ===== BYOB: 서버 주소 감지 (학생 링크 #c= / 저장된 주소 / 체험 모드) ===== */
+const APP_ID = '도형탐험대';
+const isStudentMode = /[#&]c=/.test(location.hash);
+function readServerUrl(){
+  try {
+    var m=(location.hash||'').match(/[#&]c=([^&]+)/);
+    if(m){ var u=decodeURIComponent(m[1]); localStorage.setItem('appServerUrl', u); return u; }
+    return localStorage.getItem('appServerUrl') || '';
+  } catch(e){ return ''; }
+}
+let GAS_URL = readServerUrl();
+
+function resizeApp() {
+  const wrapper = document.getElementById('app-wrapper');
+  const w = window.innerWidth, h = window.innerHeight;
+  const bar = document.getElementById('__demoBar');
+  const reserve = bar ? bar.offsetHeight : 0;
+  const scale = Math.min(w/1280, (h-2*reserve)/820) * 0.95;
+  wrapper.style.transform = `scale(${scale})`;
+}
+window.addEventListener('resize', resizeApp);
+resizeApp();
+
+/* ===== 체험 모드 안내 배너 (resizeApp가 높이 반영 → 버튼과 안 겹침) ===== */
+function showDemoBannerIfNeeded(){
+  if(GAS_URL || document.getElementById('__demoBar')) return;
+  var bar=document.createElement('div'); bar.id='__demoBar';
+  bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#1f2937;color:#fff;font-size:13px;line-height:1.45;padding:10px 38px calc(10px + env(safe-area-inset-bottom)) 14px;text-align:center;font-family:Jua,sans-serif;box-shadow:0 -2px 10px rgba(0,0,0,0.25);';
+  bar.innerHTML='체험 모드예요 · 활동 기록은 이 기기에만 저장돼요(이어하기 가능). 선생님이 구글 시트를 연결하면 시트에 저장됩니다.';
+  var x=document.createElement('button'); x.textContent='\u2715';
+  x.style.cssText='position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#fff;font-size:16px;cursor:pointer;';
+  x.onclick=function(){ removeDemoBanner(); };
+  bar.appendChild(x); document.body.appendChild(bar);
+  window.dispatchEvent(new Event('resize'));
+}
+function removeDemoBanner(){ var b=document.getElementById('__demoBar'); if(b) b.remove(); window.dispatchEvent(new Event('resize')); }
+function _initDemoBanner(){ try{ showDemoBannerIfNeeded(); }catch(e){} }
+if(document.readyState==='loading'){ window.addEventListener('DOMContentLoaded', _initDemoBanner); } else { _initDemoBanner(); }
+window.addEventListener('load', _initDemoBanner);
+
+/* ===== ⚙️ 선생님 설정(시트 연결 + 학생용 주소) ===== */
+function ensureSettingsModal(){
+  if(document.getElementById('__cfgModal')) return;
+  var m=document.createElement('div'); m.id='__cfgModal';
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:2147483600;padding:16px;';
+  m.innerHTML='<div style="background:#fff;border-radius:20px;padding:24px;max-width:480px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,0.3);font-family:Jua,sans-serif;text-align:left">'
+    +'<h3 style="font-size:22px;font-weight:800;color:#16a34a;margin:0 0 10px">\u2699\ufe0f 선생님 설정</h3>'
+    +'<p style="font-size:14px;color:#475569;margin:0 0 10px;line-height:1.5">구글 시트 웹앱 주소(/exec)를 붙여넣고 연결하면, 학생 활동이 시트에 저장돼요.</p>'
+    +'<input id="__cfgInput" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;padding:11px;font-size:14px;border:2px solid #86efac;border-radius:11px;margin-bottom:12px;box-sizing:border-box"/>'
+    +'<div style="display:flex;gap:8px;margin-bottom:12px">'
+    +'<button onclick="connectServer()" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:11px;padding:11px;font-size:16px;font-weight:700;cursor:pointer">연결하기</button>'
+    +'<button onclick="disconnectServer()" style="background:#f1f5f9;color:#475569;border:none;border-radius:11px;padding:11px 16px;font-size:16px;font-weight:700;cursor:pointer">연결 해제</button></div>'
+    +'<div id="__cfgLinkBox" style="display:none;background:#f0fdf4;border:2px solid #bbf7d0;border-radius:11px;padding:12px;margin-bottom:10px">'
+    +'<div style="font-size:13px;color:#16a34a;font-weight:700;margin-bottom:6px">학생용 주소 (학생에게 주세요)</div>'
+    +'<div id="__cfgLink" style="font-size:12px;color:#475569;word-break:break-all;margin-bottom:8px"></div>'
+    +'<button onclick="copyStuLink()" style="background:#10b981;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer">주소 복사</button></div>'
+    +'<button onclick="closeSettings()" style="width:100%;background:none;border:none;color:#94a3b8;font-size:15px;cursor:pointer;margin-top:4px">닫기</button></div>';
+  m.addEventListener('click',function(e){ if(e.target===m) closeSettings(); });
+  document.body.appendChild(m);
+}
+function openSettings(){ ensureSettingsModal(); var i=document.getElementById('__cfgInput'); if(i) i.value=GAS_URL||''; document.getElementById('__cfgModal').style.display='flex'; renderStuLink(); }
+function closeSettings(){ var m=document.getElementById('__cfgModal'); if(m) m.style.display='none'; }
+function renderStuLink(){
+  var box=document.getElementById('__cfgLinkBox'), lk=document.getElementById('__cfgLink'); if(!box) return;
+  if(GAS_URL){ lk.textContent=location.origin+location.pathname+'#c='+encodeURIComponent(GAS_URL); box.style.display='block'; }
+  else box.style.display='none';
+}
+async function connectServer(){
+  var i=document.getElementById('__cfgInput'); var u=(i?i.value:'').trim();
+  if(!u){ alert('서버 주소를 입력해 주세요'); return; }
+  GAS_URL=u; localStorage.setItem('appServerUrl', u);
+  removeDemoBanner();
+  try{ await loadConfig(); }catch(e){}
+  renderStuLink();
+  alert('연결되었어요! 학생용 주소가 만들어졌어요.');
+}
+function copyStuLink(){ var lk=document.getElementById('__cfgLink'); if(!lk||!lk.textContent) return; try{ navigator.clipboard.writeText(lk.textContent); }catch(e){} alert('학생용 주소를 복사했어요!'); }
+function disconnectServer(){
+  GAS_URL=''; localStorage.removeItem('appServerUrl');
+  var i=document.getElementById('__cfgInput'); if(i) i.value=''; renderStuLink();
+  showDemoBannerIfNeeded();
+  loadConfig();
+  alert('연결을 해제했어요 (체험 모드)');
+}
+
+/* ===== 체험 모드 이어하기(로컬 저장) ===== */
+function saveProgress(){
+  if(GAS_URL || !currentStudent) return;
+  try{
+    var slim={ studentName:appData.studentName, questionCount:appData.questionCount,
+      stage1:{stt:appData.stage1.stt}, stage2:{stt:appData.stage2.stt}, stageQuiz:appData.stageQuiz,
+      stage5:{stt:appData.stage5.stt, usedExample:appData.stage5.usedExample},
+      rating:appData.rating, sticker:appData.sticker, reflectFeeling:appData.reflectFeeling,
+      reflectLearned:appData.reflectLearned, helpUsedCount:appData.helpUsedCount };
+    localStorage.setItem('progress:'+APP_ID+':'+currentStudent, JSON.stringify({
+      screen:(window.__curScreen||'screen-stage1'), questionCount:questionCount, appData:slim, ts:Date.now() }));
+  }catch(e){}
+}
+function clearProgress(){ try{ if(currentStudent) localStorage.removeItem('progress:'+APP_ID+':'+currentStudent); }catch(e){} }
+function restoreProgress(name){
+  try{
+    var raw=localStorage.getItem('progress:'+APP_ID+':'+name); if(!raw) return false;
+    var d=JSON.parse(raw); if(!d.screen) return false;
+    currentStudent=name; questionCount=d.questionCount||5;
+    if(d.appData){ try{ Object.assign(appData, d.appData); }catch(e){} appData.studentName=name; }
+    return d.screen;
+  }catch(e){ return false; }
+}
+function checkResumeButton(val){
+  var btn=document.getElementById('__resumeBtn'); if(!btn) return;
+  if(GAS_URL || !val){ btn.style.display='none'; return; }
+  try{ btn.style.display = localStorage.getItem('progress:'+APP_ID+':'+val) ? 'inline-block':'none'; }
+  catch(e){ btn.style.display='none'; }
+}
+async function resumeFromStart(){
+  var sel=document.getElementById('student-select'); if(!sel||!sel.value){ alert('이름을 먼저 골라요'); return; }
+  var scr=restoreProgress(sel.value);
+  if(!scr){ alert('이어서 할 기록이 없어요'); return; }
+  try{ initAudioCtx(); await initAudioOnce(); }catch(e){}
+  showScreen(scr);
+}
+/* 시작 화면 버튼 연결 + 학생 모드 처리 */
+(function(){
+  var sel=document.getElementById('student-select');
+  if(sel) sel.addEventListener('change', function(){ checkResumeButton(sel.value); });
+  if(!isStudentMode){ var cb=document.getElementById('__cfgBtn'); if(cb) cb.style.display='inline-block'; }
+})();
+
+
+let currentStudent = '';
+let isSpeakerOn = false;
+let recognition;
+let selectedStar = 0;
+let isRelearning = false;
+let questionCount = 5;
+let conceptPopupIdx = 0;
+let pickedSticker = '';
+let reflectFeeling = '', reflectLearned = '';
+let helpUsedCount = 0;
+
+let appData = {
+  studentName:'', questionCount:5,
+  stage1:{ stt:'', audioBase64:'', mimeType:'', blobUrl:'' },
+  stage2:{ stt:'', audioBase64:'', mimeType:'' },
+  stageQuiz:{ correct:0, total:5 },
+  stage5:{ stt:'', audioBase64:'', mimeType:'', blobUrl:'', usedExample:false },
+  rating:0, sticker:'', reflectFeeling:'', reflectLearned:'', helpUsedCount:0
+};
+
+const fallbackStudents = Array.from({length:30},(_,i)=>'학생'+(i+1));
+const fallbackQuizzes = [
+  { id:1, img:'⏰', q:'그림과 같은 모양을 무엇이라고 하나요?', options:['원','사각형'], a:'원', fb:'변과 꼭짓점이 하나도 없는 둥근 모양이므로 원이에요.' },
+  { id:2, img:'🖼️', q:'벽에 걸린 액자와 같은 모양을 무엇이라고 하나요?', options:['사각형','삼각형'], a:'사각형', fb:'곧은 선 4개, 뾰족한 곳 4개가 있으므로 사각형이에요.' },
+  { id:3, img:'📐', q:'이 자와 같은 모양을 무엇이라고 하나요?', options:['삼각형','원'], a:'삼각형', fb:'곧은 선 3개, 뾰족한 곳 3개가 있으므로 삼각형이에요.' },
+  { id:4, img:'⚽', q:'축구공과 같은 모양을 무엇이라고 하나요?', options:['원','사각형'], a:'원', fb:'변과 꼭짓점 없이 둥근 모양이므로 원이에요.' },
+  { id:5, img:'🪟', q:'창문과 같은 모양을 무엇이라고 하나요?', options:['사각형','원'], a:'사각형', fb:'변이 4개, 꼭짓점이 4개 있으므로 사각형이에요.' },
+  { id:6, img:'🎲', q:'주사위 한 면은 어떤 모양인가요?', options:['사각형','삼각형'], a:'사각형', fb:'변 4개, 꼭짓점 4개의 사각형이에요.' },
+  { id:7, img:'🍕', q:'피자 한 조각은 어떤 모양에 가까운가요?', options:['삼각형','원'], a:'삼각형', fb:'세 변과 세 꼭짓점이 있는 삼각형이에요.' },
+  { id:8, img:'🔘', q:'동전은 어떤 모양인가요?', options:['원','사각형'], a:'원', fb:'둥근 모양이라서 원이에요.' },
+  { id:9, img:'📚', q:'책의 표지는 어떤 모양인가요?', options:['사각형','원'], a:'사각형', fb:'변 4개와 꼭짓점 4개의 사각형이에요.' },
+  { id:10, img:'🏠', q:'집 지붕은 어떤 모양인가요?', options:['삼각형','사각형'], a:'삼각형', fb:'세 변과 세 꼭짓점이 있는 삼각형이에요.' }
+];
+
+const fallbackExamples = [
+  '원은 변과 꼭짓점이 하나도 없어요.',
+  '삼각형은 변이 3개, 꼭짓점이 3개 있어요.',
+  '사각형은 변이 4개, 꼭짓점이 4개 있어요.',
+  '시계는 원 모양이에요.',
+  '책은 사각형 모양이에요.'
+];
+
+let quizCurriculum = [...fallbackQuizzes];
+let examples = [...fallbackExamples];
+
+async function loadConfig() {
+  const select = document.getElementById('student-select');
+  const populate = (list) => {
+    select.innerHTML = '<option value="">이름을 선택하세요 👇</option>';
+    list.forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name; opt.textContent = name;
+      select.appendChild(opt);
+    });
+  };
+  if (!GAS_URL || GAS_URL.includes('PASTE')) { populate(fallbackStudents); return; }
+  try {
+    const res = await fetch(GAS_URL);
+    const data = await res.json();
+    if (data.status === 'success') {
+      populate((data.students && data.students.length) ? data.students : fallbackStudents);
+      if (data.quizzes && data.quizzes.length) quizCurriculum = data.quizzes;
+      if (data.examples && data.examples.length) examples = data.examples;
+    } else { populate(fallbackStudents); }
+  } catch (e) { populate(fallbackStudents); }
+}
+loadConfig();
+
+// === Audio ===
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const initAudioCtx = () => { if (audioCtx.state === 'suspended') audioCtx.resume(); };
+
+const playChime = () => {
+  if (!isSpeakerOn) return;
+  initAudioCtx();
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.type='sine';
+  osc.frequency.setValueAtTime(523.25,t);
+  osc.frequency.setValueAtTime(659.25,t+0.1);
+  osc.frequency.setValueAtTime(783.99,t+0.2);
+  gain.gain.setValueAtTime(0.2,t);
+  gain.gain.exponentialRampToValueAtTime(0.01,t+1.5);
+  osc.start(t); osc.stop(t+1.5);
+};
+const playWrong = () => {
+  if (!isSpeakerOn) return;
+  initAudioCtx();
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.type='triangle';
+  osc.frequency.setValueAtTime(150,t);
+  osc.frequency.linearRampToValueAtTime(100,t+0.3);
+  gain.gain.setValueAtTime(0.2,t);
+  gain.gain.exponentialRampToValueAtTime(0.01,t+0.5);
+  osc.start(t); osc.stop(t+0.5);
+};
+const playClick = () => {
+  if (!isSpeakerOn) return;
+  initAudioCtx();
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.type='square';
+  osc.frequency.setValueAtTime(800,t);
+  osc.frequency.exponentialRampToValueAtTime(100,t+0.1);
+  gain.gain.setValueAtTime(0.2,t);
+  gain.gain.exponentialRampToValueAtTime(0.01,t+0.1);
+  osc.start(t); osc.stop(t+0.1);
+};
+const playStampSound = () => {
+  if (!isSpeakerOn) return;
+  initAudioCtx();
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.type='sine';
+  osc.frequency.setValueAtTime(440,t);
+  osc.frequency.exponentialRampToValueAtTime(880,t+0.15);
+  osc.frequency.exponentialRampToValueAtTime(1320,t+0.3);
+  gain.gain.setValueAtTime(0.3,t);
+  gain.gain.exponentialRampToValueAtTime(0.01,t+0.5);
+  osc.start(t); osc.stop(t+0.5);
+};
+
+// === TTS ===
+const synth = window.speechSynthesis;
+let bestVoice = null;
+function pickBestVoice() {
+  const voices = synth.getVoices();
+  if (!voices.length) return null;
+  let v = voices.find(v => v.lang === 'ko-KR' && v.name.toLowerCase().includes('google') && !v.localService);
+  if (v) return v;
+  v = voices.find(v => v.lang === 'ko-KR' && /wavenet|neural/i.test(v.name));
+  if (v) return v;
+  v = voices.find(v => v.lang === 'ko-KR');
+  return v || null;
+}
+if (synth.onvoiceschanged !== undefined) synth.onvoiceschanged = () => { bestVoice = pickBestVoice(); };
+setTimeout(() => { bestVoice = pickBestVoice(); }, 500);
+
+function speak(text, opts={}) {
+  if (!text || !isSpeakerOn) return;
+  synth.cancel();
+  if (!bestVoice) bestVoice = pickBestVoice();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR'; u.rate = opts.rate || 0.95; u.pitch = 1.0;
+  if (bestVoice) u.voice = bestVoice;
+  synth.speak(u);
+}
+
+const speakerBtn = document.getElementById('speaker-toggle');
+speakerBtn.addEventListener('click', () => {
+  isSpeakerOn = !isSpeakerOn;
+  speakerBtn.classList.toggle('on', isSpeakerOn);
+  speakerBtn.textContent = isSpeakerOn ? '🔊' : '🔈';
+  if (!isSpeakerOn) synth.cancel();
+});
+
+// === STT ===
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'ko-KR';
+  recognition.interimResults = true;
+  recognition.continuous = true;
+} else {
+  alert('크롬 브라우저를 사용해주세요!');
+}
+
+// === Audio recording ===
+let mediaRecorder, audioChunks = [], isRecording = false;
+let micStream = null;
+
+function blobToBase64(blob) {
+  return new Promise((res) => {
+    const r = new FileReader();
+    r.onloadend = () => res(r.result);
+    r.readAsDataURL(blob);
+  });
+}
+
+async function initAudioOnce() {
+  if (mediaRecorder) return true;
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    mediaRecorder = new MediaRecorder(micStream, { mimeType:'audio/webm' });
+    return true;
+  } catch (err) {
+    alert('마이크 권한이 필요해요!');
+    return false;
+  }
+}
+
+function setupRecording(stageNum) {
+  const micBtn = document.getElementById(`mic-stage${stageNum}`);
+  const sttText = document.getElementById(`stt-stage${stageNum}`);
+  const nextBtn = document.getElementById(`next-stage${stageNum}`);
+  const playBtn = document.getElementById(`play-stage${stageNum}`);
+
+  sttText.addEventListener('input', () => {
+    if (nextBtn && sttText.value.trim().length > 0) nextBtn.style.display = 'inline-flex';
+  });
+
+  let lastBlobUrl = null;
+  if (playBtn) {
+    playBtn.addEventListener('click', () => {
+      if (lastBlobUrl) new Audio(lastBlobUrl).play();
+    });
+  }
+
+  micBtn.addEventListener('click', async () => {
+    if (!mediaRecorder) {
+      const ok = await initAudioOnce();
+      if (!ok) return;
+    }
+
+    if (!isRecording) {
+      isRecording = true;
+      audioChunks = [];
+      let existing = sttText.value.trim();
+      if (existing !== '') existing += ' \n';
+
+      micBtn.classList.add('recording');
+      micBtn.innerHTML = '🟥 녹음 종료';
+      sttText.classList.add('recording');
+
+      if (recognition) {
+        recognition.onresult = (event) => {
+          let curr = '';
+          for (let i = 0; i < event.results.length; i++) {
+            curr += event.results[i][0].transcript + (event.results[i].isFinal ? ' ' : '');
+          }
+          sttText.value = existing + curr;
+        };
+        try { recognition.start(); } catch(e){}
+      }
+
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+      mediaRecorder.start();
+      if (nextBtn) nextBtn.style.display = 'none';
+
+    } else {
+      isRecording = false;
+      micBtn.classList.remove('recording');
+      micBtn.innerHTML = '🔴 다시 녹음';
+      sttText.classList.remove('recording');
+
+      if (recognition) {
+        try { recognition.stop(); } catch(e){}
+        recognition.onresult = null;
+      }
+
+      mediaRecorder.onstop = async () => {
+        const blob = new Blob(audioChunks, { type:'audio/webm' });
+        const base64 = await blobToBase64(blob);
+        lastBlobUrl = URL.createObjectURL(blob);
+        if (playBtn) playBtn.disabled = false;
+
+        let finalVal = sttText.value.trim();
+        if (finalVal === '') finalVal = '(내용 없음)';
+        sttText.value = finalVal;
+
+        appData[`stage${stageNum}`].stt = finalVal;
+        appData[`stage${stageNum}`].audioBase64 = base64;
+        appData[`stage${stageNum}`].mimeType = 'audio/webm';
+
+        if (stageNum === 1 || stageNum === 5) {
+          appData[`stage${stageNum}`].blobUrl = lastBlobUrl;
+        }
+
+        if (nextBtn) nextBtn.style.display = 'inline-flex';
+      };
+      mediaRecorder.stop();
+    }
+  });
+}
+
+setupRecording(1);
+setupRecording(2);
+setupRecording(5);
+
+// === 힌트 버튼 ===
+['stage1','stage2','stage5'].forEach(s => {
+  const btn = document.getElementById(`hint-${s}`);
+  const box = document.getElementById(`hint-${s}-box`);
+  if (btn && box) {
+    btn.addEventListener('click', () => {
+      const willShow = box.style.display === 'none';
+      box.style.display = willShow ? 'block' : 'none';
+      btn.classList.toggle('active', willShow);
+      btn.innerHTML = willShow ? '💡 힌트 숨기기' : '💡 힌트 보기';
+      if (willShow) {
+        helpUsedCount++;
+        appData.helpUsedCount = helpUsedCount;
+        if (isSpeakerOn) speak(box.innerText);
+      }
+      playClick();
+    });
+  }
+});
+
+// === 개념 학습 팝업 ===
+const conceptData = [
+  {
+    cls:'circle',
+    name:'원 (〇)',
+    body:'동그란 모양이에요!<br>곧은 선(<b>변</b>)과 뾰족한 곳(<b>꼭짓점</b>)이 <b>하나도 없어요</b>.<br>👀 동전, 시계, 축구공이 원 모양이에요!'
+  },
+  {
+    cls:'triangle',
+    name:'삼각형 (△)',
+    body:'세모 모양이에요!<br>곧은 선(<b>변</b>)이 <b>3개</b>,<br>뾰족한 곳(<b>꼭짓점</b>)도 <b>3개</b>!<br>👀 지붕, 자, 피자 한 조각이 삼각형이에요!'
+  },
+  {
+    cls:'square',
+    name:'사각형 (□)',
+    body:'네모 모양이에요!<br>곧은 선(<b>변</b>)이 <b>4개</b>,<br>뾰족한 곳(<b>꼭짓점</b>)도 <b>4개</b>!<br>👀 책, 창문, 칠판이 사각형이에요!'
+  }
+];
+
+function showConceptPopup(idx) {
+  const c = conceptData[idx];
+  const popup = document.getElementById('concept-popup');
+  popup.className = 'concept-popup ' + c.cls;
+  document.getElementById('popup-counter').innerText = `${idx+1} / ${conceptData.length}`;
+  document.getElementById('popup-shape').className = 'popup-shape ' + c.cls;
+  document.getElementById('popup-name').innerText = c.name;
+  document.getElementById('popup-body').innerHTML = c.body;
+
+  document.getElementById('popup-prev').style.visibility = idx === 0 ? 'hidden' : 'visible';
+  document.getElementById('popup-next').innerText = idx === conceptData.length - 1
+    ? '연습 문제 풀러가기 🚀'
+    : '다음 친구 ➡️';
+
+  document.getElementById('concept-popup-bg').classList.add('show');
+
+  if (isSpeakerOn) {
+    const tmp = document.createElement('div'); tmp.innerHTML = c.body;
+    speak(`${c.name}. ${tmp.innerText}`);
+  }
+}
+
+document.getElementById('open-concept-popup').addEventListener('click', () => {
+  conceptPopupIdx = 0;
+  showConceptPopup(0);
+  playClick();
+});
+
+document.getElementById('popup-prev').addEventListener('click', () => {
+  if (conceptPopupIdx > 0) { conceptPopupIdx--; showConceptPopup(conceptPopupIdx); playClick(); }
+});
+
+document.getElementById('popup-next').addEventListener('click', () => {
+  if (conceptPopupIdx < conceptData.length - 1) {
+    conceptPopupIdx++; showConceptPopup(conceptPopupIdx); playClick();
+  } else {
+    // 마지막 친구 → 닫고 개념 확인 퀴즈로
+    document.getElementById('concept-popup-bg').classList.remove('show');
+    setStamp(2, '개념 학습 완료!');
+    if (isRelearning) {
+      document.getElementById('stt-stage5').value = '';
+      document.getElementById('next-stage5').style.display = 'none';
+      showScreen('screen-stage5');
+    } else {
+      cqIndex = 0;
+      cqWrong = [];
+      cqReviewMode = false;
+      loadConceptQuiz();
+      showScreen('screen-practice');
+    }
+  }
+});
+
+// === 개념 확인 퀴즈 (변/꼭짓점 개념 확인) ===
+const conceptQuizzes = [
+  {
+    shape:'circle', q:'원에는 곧은 선(변)이 몇 개 있을까요?',
+    options:['0개','3개','4개'], a:'0개',
+    fb:'맞아요! 원은 변과 꼭짓점이 하나도 없어요.'
+  },
+  {
+    shape:'triangle', q:'삼각형의 변은 몇 개일까요?',
+    options:['2개','3개','4개'], a:'3개',
+    fb:'정답! 삼각형은 변이 3개, 꼭짓점도 3개예요.'
+  },
+  {
+    shape:'square', q:'사각형의 꼭짓점은 몇 개일까요?',
+    options:['3개','4개','5개'], a:'4개',
+    fb:'맞아요! 사각형은 변이 4개, 꼭짓점도 4개예요.'
+  },
+  {
+    shape:'triangle', q:'곧은 선(변)이 3개, 뾰족한 곳(꼭짓점)이 3개인 도형은?',
+    options:['원','삼각형','사각형'], a:'삼각형',
+    fb:'잘했어요! 변과 꼭짓점이 각각 3개면 삼각형이에요.'
+  },
+  {
+    shape:'circle', q:'변과 꼭짓점이 하나도 없는 둥근 도형은?',
+    options:['원','삼각형','사각형'], a:'원',
+    fb:'정답! 둥글고 곧은 선이 없으면 원이에요.'
+  }
+];
+
+let cqIndex = 0;
+let cqWrong = [];
+let cqReviewMode = false;
+
+function loadConceptQuiz() {
+  const list = cqReviewMode ? cqWrong : conceptQuizzes;
+  const q = list[cqIndex];
+
+  const shapeEl = document.getElementById('concept-quiz-shape');
+  shapeEl.className = 'quiz-shape ' + q.shape;
+  shapeEl.innerText = '';
+
+  document.getElementById('concept-quiz-q').innerText = q.q;
+  document.getElementById('concept-quiz-progress').innerText = cqReviewMode
+    ? `복습 ${cqIndex+1} / ${cqWrong.length}`
+    : `문제 ${cqIndex+1} / ${conceptQuizzes.length}`;
+
+  const opts = document.getElementById('concept-quiz-options');
+  opts.innerHTML = '';
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.style.fontSize = '28px';
+    btn.style.padding = '14px 38px';
+    // 도형 이름이면 색깔 적용
+    if (opt === '원') btn.style.color = '#e6a800';
+    else if (opt === '삼각형') btn.style.color = '#1864ab';
+    else if (opt === '사각형') btn.style.color = '#c0392b';
+    if (['원','삼각형','사각형'].includes(opt)) {
+      btn.style.background = 'white';
+      btn.style.border = '3px solid currentColor';
+      btn.style.fontWeight = 'bold';
+    }
+    btn.innerText = opt;
+    btn.onclick = () => checkConceptQuiz(opt);
+    opts.appendChild(btn);
+  });
+
+  document.getElementById('concept-quiz-content').style.display = 'block';
+  document.getElementById('concept-quiz-feedback').style.display = 'none';
+  if (isSpeakerOn) speak(q.q);
+}
+
+function checkConceptQuiz(ans) {
+  playClick();
+  const list = cqReviewMode ? cqWrong : conceptQuizzes;
+  const q = list[cqIndex];
+  const correct = ans === q.a;
+
+  document.getElementById('concept-quiz-content').style.display = 'none';
+  document.getElementById('concept-quiz-feedback').style.display = 'flex';
+
+  if (correct) {
+    setTimeout(playChime, 300);
+    document.getElementById('cq-fb-icon').innerText = '🎉';
+    document.getElementById('cq-fb-title').innerText = '정답이에요!';
+    document.getElementById('cq-fb-title').style.color = '#4ecdc4';
+    document.getElementById('cq-fb-msg').innerText = q.fb;
+    speak(`정답이에요! ${q.fb}`);
+    document.getElementById('cq-next-btn').className = 'btn btn-yellow';
+    document.getElementById('cq-next-btn').innerText = '다음 문제 ➡️';
+    showRewardConfetti();
+  } else {
+    setTimeout(playWrong, 300);
+    if (!cqReviewMode && !cqWrong.find(w => w.q === q.q)) cqWrong.push(q);
+    document.getElementById('cq-fb-icon').innerText = '🤔';
+    document.getElementById('cq-fb-title').innerText = '다시 생각해볼까요?';
+    document.getElementById('cq-fb-title').style.color = '#ff6b6b';
+    document.getElementById('cq-fb-msg').innerText = '괜찮아요! 도형의 변과 꼭짓점을 다시 세어보아요.';
+    speak('다시 한 번 생각해볼까요?');
+    document.getElementById('cq-next-btn').className = 'btn btn-red';
+    document.getElementById('cq-next-btn').innerText = '다시 풀기 🔄';
+  }
+}
+
+document.getElementById('cq-next-btn').onclick = () => {
+  const fbTitle = document.getElementById('cq-fb-title').innerText;
+  if (fbTitle === '다시 생각해볼까요?') {
+    document.getElementById('concept-quiz-content').style.display = 'block';
+    document.getElementById('concept-quiz-feedback').style.display = 'none';
+    return;
+  }
+  const list = cqReviewMode ? cqWrong : conceptQuizzes;
+  if (cqIndex < list.length - 1) {
+    cqIndex++;
+    loadConceptQuiz();
+  } else {
+    if (!cqReviewMode && cqWrong.length > 0) {
+      cqReviewMode = true; cqIndex = 0;
+      alert(`헷갈렸던 ${cqWrong.length}문제를 다시 풀어볼까요?`);
+      loadConceptQuiz();
+    } else {
+      setStamp(3, '개념 확인 완료!');
+      showScreen('screen-stage2');
+    }
+  }
+};
+
+// === Quiz ===
+let activeQuestions = [], quizIndex = 0, wrongList = [], isReviewMode = false;
+
+function loadQuiz() {
+  const q = isReviewMode ? wrongList[quizIndex] : activeQuestions[quizIndex];
+  document.getElementById('quiz-img').innerText = q.img;
+  document.getElementById('quiz-q').innerText = q.q;
+  document.getElementById('quiz-progress').innerText = isReviewMode
+    ? `오답 복습 ${quizIndex+1} / ${wrongList.length}`
+    : `문제 ${quizIndex+1} / ${activeQuestions.length}`;
+
+  const opts = document.getElementById('quiz-options');
+  opts.innerHTML = '';
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    if (opt === '원') { btn.style.background = 'var(--circle-color)'; btn.style.color = '#5c4400'; }
+    if (opt === '삼각형') { btn.style.background = 'var(--triangle-color)'; btn.style.color = 'white'; }
+    if (opt === '사각형') { btn.style.background = 'var(--square-color)'; btn.style.color = 'white'; }
+    btn.innerText = opt;
+    btn.onclick = () => checkQuiz(opt);
+    opts.appendChild(btn);
+  });
+
+  document.getElementById('quiz-content').style.display = 'block';
+  document.getElementById('quiz-feedback').style.display = 'none';
+  if (isSpeakerOn) speak(q.q);
+}
+
+function checkQuiz(ans) {
+  playClick();
+  const q = isReviewMode ? wrongList[quizIndex] : activeQuestions[quizIndex];
+  const correct = ans === q.a;
+  document.getElementById('quiz-content').style.display = 'none';
+  document.getElementById('quiz-feedback').style.display = 'flex';
+
+  if (correct) {
+    if (!isReviewMode) appData.stageQuiz.correct++;
+    setTimeout(playChime, 300);
+    document.getElementById('quiz-fb-icon').innerText = '🎉';
+    document.getElementById('quiz-fb-title').innerText = '잘했어요!';
+    document.getElementById('quiz-fb-title').style.color = '#4ecdc4';
+    document.getElementById('quiz-fb-msg').innerText = q.fb;
+    speak(`잘했어요! ${q.fb}`);
+    document.getElementById('btn-quiz-next').className = 'btn btn-yellow';
+    document.getElementById('btn-quiz-next').innerText = '다음 문제 ➡️';
+    showRewardConfetti();
+  } else {
+    setTimeout(playWrong, 300);
+    if (!isReviewMode && !wrongList.find(w => w.id === q.id)) wrongList.push(q);
+    document.getElementById('quiz-fb-icon').innerText = '🤔';
+    document.getElementById('quiz-fb-title').innerText = '다시 한 번 생각해볼까요?';
+    document.getElementById('quiz-fb-title').style.color = '#ff6b6b';
+    document.getElementById('quiz-fb-msg').innerText = '괜찮아요! 도형의 변과 꼭짓점을 다시 살펴보아요.';
+    speak('괜찮아요! 다시 한 번 살펴볼까요?');
+    document.getElementById('btn-quiz-next').className = 'btn btn-red';
+    document.getElementById('btn-quiz-next').innerText = '다시 풀기 🔄';
+  }
+}
+
+document.getElementById('btn-quiz-next').onclick = () => {
+  const fbTitle = document.getElementById('quiz-fb-title').innerText;
+  if (fbTitle === '다시 한 번 생각해볼까요?') {
+    document.getElementById('quiz-content').style.display = 'block';
+    document.getElementById('quiz-feedback').style.display = 'none';
+    return;
+  }
+  const list = isReviewMode ? wrongList : activeQuestions;
+  if (quizIndex < list.length - 1) {
+    quizIndex++;
+    loadQuiz();
+  } else {
+    if (!isReviewMode && wrongList.length > 0) {
+      isReviewMode = true; quizIndex = 0;
+      alert(`문제를 모두 풀었어요!\n이제 헷갈렸던 ${wrongList.length}문제를 다시 복습해볼까요?`);
+      loadQuiz();
+    } else {
+      setStamp(5, '문제 풀이 완료!');
+      showScreen('screen-reflect');
+    }
+  }
+};
+
+// === Screen Navigation ===
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  // 화면 전환 시 스크롤 맨 위로
+  document.getElementById(id).scrollTop = 0;
+  window.__curScreen = id;
+  if(id==='screen-end'){ clearProgress(); }
+  else if(!GAS_URL && currentStudent && id!=='screen-start'){ saveProgress(); }
+
+  // 1줄 요약 표시 (개념 학습 이후 모든 화면)
+  const showReminder = !['screen-start','screen-stage1','screen-end'].includes(id);
+  document.getElementById('concept-reminder').classList.toggle('show', showReminder);
+
+  // 현재 단계 표시
+  const stepMap = {
+    'screen-stage1':1, 'screen-concept':2, 'screen-practice':3,
+    'screen-stage2':4, 'screen-stage3':5,
+    'screen-reflect':6, 'screen-stage5':6, 'screen-stage6':7
+  };
+  document.querySelectorAll('.stamp').forEach(s => s.classList.remove('current'));
+  const cur = stepMap[id];
+  if (cur) {
+    const stmp = document.getElementById('stamp' + cur);
+    if (stmp && !stmp.classList.contains('active')) stmp.classList.add('current');
+  }
+
+  // 현재 화면 TTS
+  if (isSpeakerOn) {
+    setTimeout(() => {
+      const title = document.querySelector(`#${id} .title-block`);
+      if (title) speak(title.innerText);
+    }, 300);
+  }
+
+  if (id === 'screen-stage5') {
+    renderExamples();
+    // 예시는 기본 숨김 — 버튼으로 토글 (스크롤 방지)
+    const exCard = document.getElementById('example-card');
+    const exBtn = document.getElementById('show-example');
+    exCard.style.display = 'none';
+    exBtn.textContent = '📖 예시 문장 보기';
+    exBtn.classList.remove('active');
+  }
+  if (id === 'screen-stage6') prepareSelfEval();
+}
+
+function setStamp(num, awardText) {
+  const stamp = document.getElementById(`stamp${num}`);
+  stamp.classList.remove('current');
+  stamp.classList.add('active');
+  stamp.innerHTML = '✓';
+  document.querySelector(`.stamp-container[data-step="${num}"]`).classList.add('done');
+  showStampAward(awardText || '잘했어요!');
+}
+
+function showStampAward(text) {
+  const award = document.getElementById('stamp-award');
+  document.getElementById('stamp-award-text').innerText = text;
+  award.classList.add('show');
+  playStampSound();
+  setTimeout(() => { award.classList.remove('show'); }, 1500);
+}
+
+document.querySelectorAll('.qty-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.qty-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    questionCount = parseInt(b.dataset.qty);
+    appData.questionCount = questionCount;
+  });
+});
+
+document.getElementById('btn-start').addEventListener('click', async () => {
+  initAudioCtx();
+  const select = document.getElementById('student-select');
+  if (!select.value) return alert('이름을 선택해주세요!');
+  currentStudent = select.value;
+  appData.studentName = currentStudent;
+
+  const ok = await initAudioOnce();
+  if (!ok) return;
+  if (recognition) {
+    try { recognition.start(); setTimeout(() => recognition.stop(), 500); } catch(e){}
+  }
+  showScreen('screen-stage1');
+});
+
+document.getElementById('next-stage1').addEventListener('click', () => {
+  appData.stage1.stt = document.getElementById('stt-stage1').value.trim();
+  setStamp(1, '처음 생각 완료!');
+  showScreen('screen-concept');
+});
+
+document.getElementById('next-stage2').addEventListener('click', () => {
+  appData.stage2.stt = document.getElementById('stt-stage2').value.trim();
+  setStamp(4, '관찰하기 완료!');
+  appData.stageQuiz.total = questionCount;
+  activeQuestions = [...quizCurriculum].sort(() => 0.5 - Math.random()).slice(0, questionCount);
+  quizIndex = 0; wrongList = []; isReviewMode = false;
+  loadQuiz();
+  showScreen('screen-stage3');
+});
+
+// === Reflect ===
+document.querySelectorAll('.emoji-row').forEach(row => {
+  row.querySelectorAll('.emoji-choice').forEach(btn => {
+    btn.addEventListener('click', () => {
+      row.querySelectorAll('.emoji-choice').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      const name = row.dataset.name;
+      if (name === 'feeling') reflectFeeling = btn.dataset.val;
+      if (name === 'learned') reflectLearned = btn.dataset.val;
+    });
+  });
+});
+
+document.getElementById('next-reflect').addEventListener('click', () => {
+  appData.reflectFeeling = reflectFeeling;
+  appData.reflectLearned = reflectLearned;
+  showScreen('screen-stage5');
+});
+
+function renderExamples() {
+  const list = document.getElementById('example-list');
+  list.innerHTML = '';
+  examples.slice(0, 5).forEach(e => {
+    const it = document.createElement('div');
+    it.className = 'example-item';
+    it.innerHTML = `<span style="color:#e67e22;">📌</span> ${e}`;
+    it.addEventListener('click', () => {
+      speak(e, { rate:0.85 });
+      appData.stage5.usedExample = true;
+    });
+    list.appendChild(it);
+  });
+}
+
+// 예시 문장 보기/숨기기 토글
+document.getElementById('show-example').addEventListener('click', () => {
+  const exCard = document.getElementById('example-card');
+  const btn = document.getElementById('show-example');
+  const willShow = exCard.style.display === 'none';
+  exCard.style.display = willShow ? 'block' : 'none';
+  btn.textContent = willShow ? '📖 예시 숨기기' : '📖 예시 문장 보기';
+  btn.classList.toggle('active', willShow);
+  playClick();
+  if (willShow) {
+    appData.stage5.usedExample = true;
+    setTimeout(() => exCard.scrollIntoView({ behavior:'smooth', block:'nearest' }), 100);
+  }
+});
+
+document.getElementById('next-stage5').addEventListener('click', () => {
+  appData.stage5.stt = document.getElementById('stt-stage5').value.trim();
+  setStamp(6, '나중 생각 완료!');
+  showScreen('screen-stage6');
+});
+
+document.getElementById('btn-re-record').addEventListener('click', () => {
+  document.getElementById('stamp6').classList.remove('active');
+  document.getElementById('stamp6').innerHTML = '6';
+  document.querySelector('.stamp-container[data-step="6"]').classList.remove('done');
+  document.getElementById('stt-stage5').value = '';
+  document.getElementById('next-stage5').style.display = 'none';
+  selectedStar = 0; updateStars();
+  document.getElementById('btn-submit').style.display = 'none';
+  showScreen('screen-stage5');
+});
+
+function prepareSelfEval() {
+  document.getElementById('eval-stt-1').innerText = appData.stage1.stt || '(내용 없음)';
+  document.getElementById('eval-audio-1').src = appData.stage1.blobUrl || '';
+  document.getElementById('eval-stt-5').innerText = appData.stage5.stt || '(내용 없음)';
+  document.getElementById('eval-audio-5').src = appData.stage5.blobUrl || '';
+
+  // 별점은 녹음 여부와 상관없이 항상 사용 가능 (키보드 입력만 해도 OK)
+  document.getElementById('star-row').style.opacity = '1';
+  document.getElementById('star-row').style.pointerEvents = 'auto';
+}
+
+const stars = document.querySelectorAll('.star');
+stars.forEach(s => {
+  s.addEventListener('click', e => {
+    selectedStar = parseInt(e.target.dataset.val);
+    appData.rating = selectedStar;
+    updateStars();
+    if (selectedStar > 0) document.getElementById('btn-submit').style.display = 'inline-flex';
+    playClick();
+  });
+});
+
+function updateStars() {
+  stars.forEach(s => s.classList.toggle('active', parseInt(s.dataset.val) <= selectedStar));
+}
+
+document.querySelectorAll('.sticker-choice').forEach(s => {
+  s.addEventListener('click', () => {
+    document.querySelectorAll('.sticker-choice').forEach(x => x.classList.remove('picked'));
+    s.classList.add('picked');
+    pickedSticker = s.dataset.s;
+    appData.sticker = pickedSticker;
+    showRewardConfetti();
+    playChime();
+  });
+});
+
+function showRewardConfetti() {
+  const overlay = document.getElementById('reward-overlay');
+  overlay.style.display = 'block';
+  overlay.innerHTML = '';
+  const items = ['🌟','💖','🌈','🎉','✨','⭐','🦄','🏆'];
+  for (let i = 0; i < 18; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + '%';
+    c.style.top = '-50px';
+    c.style.animationDelay = (Math.random() * 0.5) + 's';
+    c.innerText = items[Math.floor(Math.random() * items.length)];
+    overlay.appendChild(c);
+  }
+  setTimeout(() => { overlay.style.display = 'none'; }, 3000);
+}
+
+// === 배움기록표(수료증) 채우기 ===
+function renderCertificate() {
+  // 이름 + 날짜
+  document.getElementById('cert-name').innerText = (appData.studentName || '○○○') + ' 학생';
+  document.getElementById('cert-date').innerText =
+    new Date().toLocaleDateString('ko-KR', { year:'numeric', month:'long', day:'numeric' });
+
+  // 별점
+  const star = appData.rating || 0;
+  document.getElementById('cert-stars').innerHTML =
+    '<span style="color:#feca57;">' + '★'.repeat(star) + '</span>' +
+    '<span style="color:#ddd;">' + '★'.repeat(5 - star) + '</span>';
+
+  // 정답률
+  const correct = appData.stageQuiz.correct || 0;
+  const total = appData.stageQuiz.total || 0;
+  const pct = total > 0 ? Math.round(correct / total * 100) : 0;
+  document.getElementById('cert-accuracy').innerHTML =
+    pct + '% <span style="font-size:17px; color:#999;">(' + correct + '/' + total + ')</span>';
+
+  // 칭찬 스티커
+  document.getElementById('cert-sticker').innerText = appData.sticker || '🏅';
+
+  // 오늘 배운 도형 이야기 목록
+  const learnedList = document.getElementById('cert-learned-list');
+  learnedList.innerHTML = '';
+  const learned = [
+    '<b style="color:#e6a800;">원</b>은 변과 꼭짓점이 하나도 없어요.',
+    '<b style="color:#1864ab;">삼각형</b>은 변이 3개, 꼭짓점이 3개 있어요.',
+    '<b style="color:#c0392b;">사각형</b>은 변이 4개, 꼭짓점이 4개 있어요.'
+  ];
+  learned.forEach(t => {
+    const li = document.createElement('li');
+    li.innerHTML = t;
+    learnedList.appendChild(li);
+  });
+  if (appData.reflectLearned) {
+    const li = document.createElement('li');
+    li.innerHTML = '✨ 오늘 가장 많이 배운 것: <b>' + appData.reflectLearned + '</b>';
+    learnedList.appendChild(li);
+  }
+
+  // 녹음 재생 (없으면 안내 문구)
+  const setAudio = (num) => {
+    const url = appData['stage' + num].blobUrl || '';
+    const audio = document.getElementById('cert-audio-' + num);
+    const noAudio = document.getElementById('cert-no-audio-' + num);
+    if (url) {
+      audio.src = url;
+      audio.style.display = '';
+      noAudio.style.display = 'none';
+    } else {
+      audio.removeAttribute('src');
+      audio.style.display = 'none';
+      noAudio.style.display = 'block';
+    }
+  };
+  setAudio(1);
+  setAudio(5);
+}
+
+document.getElementById('btn-submit').addEventListener('click', async () => {
+  if (selectedStar <= 3 && !isRelearning) {
+    document.getElementById('popup-bg').classList.add('show');
+    document.getElementById('math-review-popup').style.display = 'block';
+    return;
+  }
+  await actuallySubmit();
+});
+
+document.getElementById('popup-yes').addEventListener('click', () => {
+  document.getElementById('popup-bg').classList.remove('show');
+  document.getElementById('math-review-popup').style.display = 'none';
+  isRelearning = true;
+  conceptPopupIdx = 0;
+  showScreen('screen-concept');
+  // 자동으로 팝업 띄우기
+  setTimeout(() => showConceptPopup(0), 400);
+});
+document.getElementById('popup-no').addEventListener('click', async () => {
+  document.getElementById('popup-bg').classList.remove('show');
+  document.getElementById('math-review-popup').style.display = 'none';
+  await actuallySubmit();
+});
+
+async function actuallySubmit() {
+  if (!GAS_URL || GAS_URL.includes('PASTE')) {
+    alert('GAS_URL이 설정되지 않았어요.');
+    return;
+  }
+  setStamp(7, '자기 평가 완료!');
+  document.getElementById('loading').style.display = 'flex';
+
+  try {
+    const res = await fetch(GAS_URL, {
+      method:'POST', body:JSON.stringify(appData),
+      headers:{ 'Content-Type':'text/plain' }
+    });
+    let result;
+    try { result = await res.json(); } catch { result = { status:'success' }; }
+    document.getElementById('loading').style.display = 'none';
+
+    if (result.status === 'success') {
+      renderCertificate();
+      showScreen('screen-end');
+      showRewardConfetti();
+      setTimeout(showRewardConfetti, 800);
+      setTimeout(showRewardConfetti, 1600);
+    } else {
+      alert('저장 중 오류: ' + (result.message || '알 수 없는 오류'));
+    }
+  } catch (err) {
+    document.getElementById('loading').style.display = 'none';
+    console.error(err);
+    // 전송 실패해도 학생에게는 기록표를 보여줌
+    renderCertificate();
+    showScreen('screen-end');
+    showRewardConfetti();
+  }
+}
+
+</script>
+</body>
+</html>
