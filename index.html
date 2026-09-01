@@ -541,6 +541,26 @@
   .popup-bg { position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:240; display:none; }
   .popup-bg.show { display:block; }
 </style>
+<script>
+/* 다른 주소(깃허브 등)에서 열려도 막히지 않는 통로 */
+window.__gasJsonp = function (url, timeoutMs) {
+  return new Promise(function (resolve) {
+    if (!url) { resolve(null); return; }
+    var cb = '__gjCb' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+    var s = document.createElement('script');
+    var done = false;
+    function cleanup() {
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      if (s.parentNode) s.parentNode.removeChild(s);
+    }
+    window[cb] = function (d) { if (done) return; done = true; cleanup(); resolve(d); };
+    s.onerror = function () { if (done) return; done = true; cleanup(); resolve(null); };
+    setTimeout(function () { if (done) return; done = true; cleanup(); resolve(null); }, timeoutMs || 12000);
+    s.src = url + (url.indexOf('?') < 0 ? '?' : '&') + 'callback=' + cb;
+    document.body.appendChild(s);
+  });
+};
+</script>
 </head>
 <body>
 
@@ -1120,8 +1140,9 @@ async function loadConfig() {
   };
   if (!GAS_URL || GAS_URL.includes('PASTE')) { populate(fallbackStudents); return; }
   try {
-    const res = await fetch(GAS_URL);
-    const data = await res.json();
+    // 막히지 않는 통로로 먼저 요청합니다.
+    let data = await window.__gasJsonp(GAS_URL);
+    if (!data) { const res = await fetch(GAS_URL); data = await res.json(); }
     if (data.status === 'success') {
       populate((data.students && data.students.length) ? data.students : fallbackStudents);
       if (data.quizzes && data.quizzes.length) quizCurriculum = data.quizzes;
